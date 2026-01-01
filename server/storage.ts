@@ -1,38 +1,47 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { scenes, type Scene, type InsertScene } from "@shared/schema";
+import { db } from "./db";
+import { eq, and, desc } from "drizzle-orm";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  // Scene operations
+  getUserScenes(userId: string): Promise<Scene[]>;
+  getScene(id: string): Promise<Scene | undefined>;
+  createScene(scene: InsertScene): Promise<Scene>;
+  updateScene(id: string, updates: Partial<InsertScene>): Promise<Scene>;
+  deleteScene(id: string): Promise<void>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
+export class DatabaseStorage implements IStorage {
+  async getUserScenes(userId: string): Promise<Scene[]> {
+    return db
+      .select()
+      .from(scenes)
+      .where(eq(scenes.userId, userId))
+      .orderBy(desc(scenes.updatedAt));
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getScene(id: string): Promise<Scene | undefined> {
+    const [scene] = await db.select().from(scenes).where(eq(scenes.id, id));
+    return scene;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async createScene(insertScene: InsertScene): Promise<Scene> {
+    const [scene] = await db.insert(scenes).values(insertScene).returning();
+    return scene;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async updateScene(id: string, updates: Partial<InsertScene>): Promise<Scene> {
+    const [scene] = await db
+      .update(scenes)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(scenes.id, id))
+      .returning();
+    return scene;
+  }
+
+  async deleteScene(id: string): Promise<void> {
+    await db.delete(scenes).where(eq(scenes.id, id));
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

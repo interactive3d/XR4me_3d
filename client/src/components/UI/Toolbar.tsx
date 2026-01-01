@@ -1,5 +1,6 @@
-import { Box, Circle, Square, Trash2, Github, Settings, Move, Rotate3D, Maximize, Video, Save, Upload, FileJson, FolderOpen } from 'lucide-react';
+import { Box, Circle, Square, Trash2, Github, Settings, Move, Rotate3D, Maximize, Video, Save, Upload, FileJson, FolderOpen, Cloud, LogOut, User } from 'lucide-react';
 import { useSceneStore } from '../../store/useSceneStore';
+import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
@@ -12,9 +13,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useToast } from '@/hooks/use-toast';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
+import { CloudSaveDialog } from './CloudSaveDialog';
 
 export function Toolbar() {
+  const [cloudDialogOpen, setCloudDialogOpen] = useState(false);
+  const { user, logout } = useAuth();
   const addObject = useSceneStore((state) => state.addObject);
   const selectedId = useSceneStore((state) => state.selectedId);
   const removeObject = useSceneStore((state) => state.removeObject);
@@ -75,11 +79,15 @@ export function Toolbar() {
           <DropdownMenuContent>
              <DropdownMenuLabel>Project</DropdownMenuLabel>
              <DropdownMenuSeparator />
+             <DropdownMenuItem onClick={() => setCloudDialogOpen(true)}>
+               <Cloud className="w-4 h-4 mr-2" /> Cloud Storage
+             </DropdownMenuItem>
+             <DropdownMenuSeparator />
              <DropdownMenuItem onClick={handleSave}>
-               <Save className="w-4 h-4 mr-2" /> Save Scene
+               <Save className="w-4 h-4 mr-2" /> Export JSON
              </DropdownMenuItem>
              <DropdownMenuItem onClick={handleLoadClick}>
-               <FolderOpen className="w-4 h-4 mr-2" /> Load Scene
+               <FolderOpen className="w-4 h-4 mr-2" /> Import JSON
              </DropdownMenuItem>
              <DropdownMenuSeparator />
              <DropdownMenuItem onClick={() => {
@@ -189,14 +197,32 @@ export function Toolbar() {
       </div>
 
       <div className="flex items-center gap-2">
+         {user && (
+           <DropdownMenu>
+             <DropdownMenuTrigger asChild>
+               <Button variant="ghost" size="sm" className="gap-2">
+                 <User className="w-4 h-4" />
+                 <span className="hidden sm:inline">{user.email || 'User'}</span>
+               </Button>
+             </DropdownMenuTrigger>
+             <DropdownMenuContent align="end">
+               <DropdownMenuLabel>My Account</DropdownMenuLabel>
+               <DropdownMenuSeparator />
+               <DropdownMenuItem onClick={() => logout()}>
+                 <LogOut className="w-4 h-4 mr-2" />
+                 Logout
+               </DropdownMenuItem>
+             </DropdownMenuContent>
+           </DropdownMenu>
+         )}
+         
          <Button variant="ghost" size="sm" className="gap-2">
            <Github className="w-4 h-4" />
            <span className="hidden sm:inline">GitHub</span>
          </Button>
-         <Button variant="ghost" size="icon">
-           <Settings className="w-5 h-5" />
-         </Button>
       </div>
+
+      <CloudSaveDialog open={cloudDialogOpen} onOpenChange={setCloudDialogOpen} />
     </div>
   );
 }
